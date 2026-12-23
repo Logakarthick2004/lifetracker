@@ -34,6 +34,8 @@ const UI = {
       settings_lang_fr: 'Fransızca',
       settings_currency: 'Kullandığınız para birimi',
       settings_profile_name: 'Profil Adı',
+      settings_account: 'Hesap',
+      settings_sign_out: 'Çıkış Yap',
       settings_ui_scale: 'Arayüz Ölçeği',
       settings_tab_ui: 'Arayüz',
       settings_tab_panels: 'Paneller',
@@ -1061,6 +1063,8 @@ const UI = {
       settings_lang_fr: 'French',
       settings_currency: 'Currency you use',
       settings_profile_name: 'Profile Name',
+      settings_account: 'Account',
+      settings_sign_out: 'Sign out',
       settings_ui_scale: 'Interface Scale',
       settings_tab_ui: 'Interface',
       settings_tab_panels: 'Panels',
@@ -2089,6 +2093,8 @@ const UI = {
       settings_lang_fr: '法语',
       settings_currency: '您使用的货币',
       settings_profile_name: '个人资料名称',
+      settings_account: '账户',
+      settings_sign_out: '退出登录',
       settings_ui_scale: '界面缩放',
       settings_tab_ui: '界面',
       settings_tab_panels: '面板',
@@ -3113,6 +3119,8 @@ const UI = {
       settings_lang_fr: 'Francés',
       settings_currency: 'Moneda que usas',
       settings_profile_name: 'Nombre de perfil',
+      settings_account: 'Cuenta',
+      settings_sign_out: 'Cerrar sesión',
       settings_ui_scale: 'Escala de interfaz',
       settings_tab_ui: 'Interfaz',
       settings_tab_panels: 'Paneles',
@@ -4141,6 +4149,8 @@ const UI = {
       settings_lang_fr: 'Français',
       settings_currency: 'Devise utilisée',
       settings_profile_name: 'Nom du profil',
+      settings_account: 'Compte',
+      settings_sign_out: 'Se déconnecter',
       settings_ui_scale: "Échelle de l'interface",
       settings_tab_ui: 'Interface',
       settings_tab_panels: 'Panneaux',
@@ -6156,7 +6166,9 @@ const UI = {
     document.dispatchEvent(new CustomEvent('lt:modules-change'));
     if (willHide && !onDashboard) {
       sessionStorage.setItem('lt_settings_reopen', 'panels');
-      window.location.href = 'index.html';
+      const navigate = () => { window.location.href = 'index.html'; };
+      if (window.LT_WAIT_SYNC) window.LT_WAIT_SYNC().finally(navigate);
+      else navigate();
     }
   },
 
@@ -6264,6 +6276,13 @@ const UI = {
           onchange="UI._saveProfileName(this)"
           style="font-size:0.8125rem">
       </div>
+      ${window.LT_ACCOUNT ? `<div class="form-group" style="margin:0">
+        <label class="form-label">${this.t('settings_account')}</label>
+        <div style="display:flex;align-items:center;gap:0.5rem">
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem;color:var(--text-secondary)">${this._escHtml(window.LT_ACCOUNT.email)}</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="UI._signOut()">${this.t('settings_sign_out')}</button>
+        </div>
+      </div>` : ''}
       <div class="form-group" style="margin:0">
         <label class="form-label" style="display:flex;align-items:center;justify-content:space-between">
           <span>${this.t('settings_ui_scale')}</span>
@@ -6722,6 +6741,27 @@ const UI = {
     if (!dateEl) return;
     const name = Store.getSettings().profileName || 'karthick';
     dateEl.textContent = `${name} • ${this.longDate()}`;
+  },
+
+  async _signOut() {
+    try {
+      await window.LT_WAIT_SYNC?.();
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      if (!response.ok) throw new Error(`Sign out failed (${response.status}).`);
+      window.LT_STOP_SYNC?.();
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('lt_') && key !== 'lt_build') localStorage.removeItem(key);
+      }
+      window.location.replace('/auth.html');
+    } catch (error) {
+      console.error(error);
+      this.toast(error.message || 'Unable to sign out.', 'error');
+    }
   },
 
   // ── Generic themed dropdown ──────────────────────────────
@@ -7249,6 +7289,12 @@ const UI = {
     this.applyScale();
     this._initCrossTabSync();
     this._updateTopbarProfile();
+    if (window.LT_ACCOUNT && !this._databaseSyncListener) {
+      window.addEventListener('lt:database-error', event => {
+        this.toast(event.detail?.message || 'Database sync failed.', 'error');
+      });
+      this._databaseSyncListener = true;
+    }
     this.initSidebar();
     const _reopenTab = sessionStorage.getItem('lt_settings_reopen');
     if (_reopenTab) {
