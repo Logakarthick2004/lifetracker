@@ -33,6 +33,7 @@ const UI = {
       settings_lang_es: 'İspanyolca',
       settings_lang_fr: 'Fransızca',
       settings_currency: 'Kullandığınız para birimi',
+      settings_profile_name: 'Profil Adı',
       settings_ui_scale: 'Arayüz Ölçeği',
       settings_tab_ui: 'Arayüz',
       settings_tab_panels: 'Paneller',
@@ -1059,6 +1060,7 @@ const UI = {
       settings_lang_es: 'Spanish',
       settings_lang_fr: 'French',
       settings_currency: 'Currency you use',
+      settings_profile_name: 'Profile Name',
       settings_ui_scale: 'Interface Scale',
       settings_tab_ui: 'Interface',
       settings_tab_panels: 'Panels',
@@ -2086,6 +2088,7 @@ const UI = {
       settings_lang_es: '西班牙语',
       settings_lang_fr: '法语',
       settings_currency: '您使用的货币',
+      settings_profile_name: '个人资料名称',
       settings_ui_scale: '界面缩放',
       settings_tab_ui: '界面',
       settings_tab_panels: '面板',
@@ -3109,6 +3112,7 @@ const UI = {
       settings_lang_es: 'Español',
       settings_lang_fr: 'Francés',
       settings_currency: 'Moneda que usas',
+      settings_profile_name: 'Nombre de perfil',
       settings_ui_scale: 'Escala de interfaz',
       settings_tab_ui: 'Interfaz',
       settings_tab_panels: 'Paneles',
@@ -4136,6 +4140,7 @@ const UI = {
       settings_lang_es: 'Espagnol',
       settings_lang_fr: 'Français',
       settings_currency: 'Devise utilisée',
+      settings_profile_name: 'Nom du profil',
       settings_ui_scale: "Échelle de l'interface",
       settings_tab_ui: 'Interface',
       settings_tab_panels: 'Panneaux',
@@ -5219,8 +5224,7 @@ const UI = {
     if (navMap[page]) document.title = `${this.t(navMap[page])} — LifeTracker`;
 
     // Topbar date
-    const dateEl = document.getElementById('topbar-date');
-    if (dateEl) dateEl.textContent = this.longDate();
+    this._updateTopbarProfile();
 
     // html lang attribute
     document.documentElement.lang = this.getLang();
@@ -6254,6 +6258,13 @@ const UI = {
         </div>
       </div>
       <div class="form-group" style="margin:0">
+        <label class="form-label" for="profile-name-input">${this.t('settings_profile_name')}</label>
+        <input id="profile-name-input" type="text" class="form-control"
+          maxlength="40" value="${this._escHtml(s.profileName || 'karthick')}"
+          onchange="UI._saveProfileName(this)"
+          style="font-size:0.8125rem">
+      </div>
+      <div class="form-group" style="margin:0">
         <label class="form-label" style="display:flex;align-items:center;justify-content:space-between">
           <span>${this.t('settings_ui_scale')}</span>
           <span id="ui-scale-label" style="font-family:var(--font-mono);font-size:0.8125rem;font-weight:700;color:var(--accent)">${Math.round((s.uiScale || 0.75) * 100)}%</span>
@@ -6692,6 +6703,25 @@ const UI = {
     const s = Store.getSettings();
     Store.setSettings({ ...s, uiScale: val });
     document.dispatchEvent(new CustomEvent('lt:scale-change', { detail: { scale: val } }));
+  },
+
+  _escHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  },
+
+  _saveProfileName(input) {
+    const name = (input.value || '').trim() || 'karthick';
+    input.value = name;
+    const s = Store.getSettings();
+    Store.setSettings({ ...s, profileName: name });
+    this._updateTopbarProfile();
+  },
+
+  _updateTopbarProfile() {
+    const dateEl = document.getElementById('topbar-date');
+    if (!dateEl) return;
+    const name = Store.getSettings().profileName || 'karthick';
+    dateEl.textContent = `${name} • ${this.longDate()}`;
   },
 
   // ── Generic themed dropdown ──────────────────────────────
@@ -7218,8 +7248,7 @@ const UI = {
   initTopbar({ noPrivacy = false } = {}) {
     this.applyScale();
     this._initCrossTabSync();
-    const el = document.getElementById('topbar-date');
-    if (el) el.textContent = this.longDate();
+    this._updateTopbarProfile();
     this.initSidebar();
     const _reopenTab = sessionStorage.getItem('lt_settings_reopen');
     if (_reopenTab) {
