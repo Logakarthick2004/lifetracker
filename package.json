@@ -1,0 +1,17 @@
+{
+  "name": "lifetracker",
+  "version": "2.0.0",
+  "private": true,
+  "description": "LifeTracker web app with PostgreSQL-backed accounts",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

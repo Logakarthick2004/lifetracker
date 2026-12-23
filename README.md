@@ -14,8 +14,8 @@
 
 ---
 
-> **Zero dependencies, zero backend, zero account.**  
-> Open `index.html` in your browser and start. Everything is stored locally in `localStorage`.
+> **Use it offline in your browser, or sign in to sync with PostgreSQL.**
+> The static app remains available without an account. Run the Node server to enable private, multi-user accounts and cross-device sync.
 
 ---
 
@@ -119,10 +119,11 @@ A knowledge graph of the codebase generated with graphify: each node is a class 
 
 ### Why LifeTracker?
 
-Most productivity apps require an account, phone number, or monthly subscription. LifeTracker runs entirely in your browser with no server, no account, no tracking, and no internet connection required (except for optional live investment prices and exchange rates). Chart.js and Lucide are bundled locally, so the app works fully offline.
+LifeTracker can run entirely in your browser without an account, or use its optional Node.js and PostgreSQL backend for private accounts and cross-device sync. Chart.js and Lucide are bundled locally, so the browser-only version works offline.
 
 ### Global
-- **All data in `localStorage`** — works fully offline, private by default
+- **Browser-only mode:** data stays in `localStorage` and works fully offline
+- **Account mode:** each account's data is stored separately in PostgreSQL and synced across devices
 - **12 themes:** Dark, Midnight, Ocean, Forest, Sunset, Rose, Amber, Crimson, Nebula, Arctic, Neon, White
 - **5 languages:** Turkish 🇹🇷, English 🇬🇧, Simplified Chinese 🇨🇳, Spanish 🇪🇸, French 🇫🇷
 - **UI scale:** 60%–140% slider — every element scales proportionally
@@ -207,6 +208,22 @@ Then open `http://localhost:8080`. Always use the same address — `localStorage
 
 Opening `index.html` directly (`file://`) also works, but a server is more reliable, especially in Firefox, which caches static files aggressively.
 
+### PostgreSQL accounts
+
+The account-enabled server hosts the app, serves authenticated pages, and stores each user's data separately. It creates the required PostgreSQL tables at startup. New account creation imports any existing `lt_` LifeTracker data from that browser. Passwords are stored as salted scrypt hashes; sessions use HTTP-only cookies.
+
+1. Create a PostgreSQL database and set `DATABASE_URL` to its connection string.
+2. Install dependencies and start the app:
+
+   ```bash
+   npm install
+   npm start
+   ```
+
+3. Open `http://localhost:3000`. New users can create an account; existing users can sign in.
+
+For deployment, create the web service on Render from `render.yaml` and use a Neon PostgreSQL project for storage. Add the Neon connection string (with `sslmode=require`) as the Render service's `DATABASE_URL` secret; never commit it. Set `NODE_ENV=production` so session cookies are marked secure. If you use a custom domain, set `APP_ORIGIN` to its exact HTTPS origin. The app does not include email verification or password recovery; accounts should use a password manager and a unique password.
+
 ### For contributors
 
 - `python3 tools/stamp.py` stamps `?v=<hash>` onto every local `js/` and `css/` reference and a build guard into each HTML page. It runs automatically on commit via `.githooks/pre-commit`; enable the hook once after cloning with `git config core.hooksPath .githooks`.
@@ -237,7 +254,7 @@ All native browser controls are replaced because their appearance breaks the act
 
 ## API Keys (optional — Investments module only)
 
-Live price fetching requires external API keys. Enter them in **Settings → Investment API Keys**. They are stored only in your browser's `localStorage` and never sent anywhere else.
+Live price fetching requires external API keys. Enter them in **Settings → Investment API Keys**. In browser-only mode, keys remain in `localStorage`. In account mode, keys are included in the user's private PostgreSQL settings record to support cross-device sync; protect the database credentials and use HTTPS in production.
 
 | API | Purpose | Free Tier |
 |-----|---------|-----------|
